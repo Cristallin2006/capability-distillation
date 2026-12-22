@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import dataclasses
+import hashlib
 import json
 import os
 import shlex
@@ -572,6 +573,101 @@ def cmd_install(args) -> int:
     return 0
 
 
+def _normalize_refs(values: list[str]) -> list[str]:
+    refs: list[str] = []
+    for value in values or []:
+        for part in str(value).split(","):
+            ref = part.strip()
+            if ref and ref not in refs:
+                refs.append(ref)
+    return refs
+
+
+def cmd_bundle(args) -> int:
+    """Estimate host-required skill material bytes before requesting a skill bundle."""
+    config, adapter = _adapter_from_args(args)
+    limit = int(args.limit or config.get("bundle_limit_bytes") or 65536)
+    if config.profile == "plain-skill":
+        skill_dir = config.root
+        entry = adapter.skill_path
+        required: list[str] = []
+        note = "plain-skill entry + selected references; wrapper overhead is a conservative estimate"
+    else:
+        skill = args.skill or config.get("skill")
+        if not skill:
+            raise ConfigError("ctf-exp bundle estimation requires --skill")
+        skill_dir = (config.root / "skills" / skill).resolve()
+        entry = (skill_dir / "SKILL.md").resolve()
+        required = []
+        materials = skill_dir / "skill-materials.json"
+        if materials.is_file():
+            try:
+                data = json.loads(materials.read_text(encoding="utf-8"))
+                if isinstance(data, dict) and isinstance(data.get("required_references"), list):
+                    required = [str(x) for x in data["required_references"]]
+            except Exception as exc:  # noqa: BLE001
+                raise ConfigError(f"invalid skill-materials.json: {exc}") from exc
+        note = "ctf-exp estimate includes SKILL.md, skill-materials.json required references and selected references"
+    raw_refs = ([args.refs] if isinstance(args.refs, str) else (args.refs or [])) + (args.reference or [])
+    selected = _normalize_refs(raw_refs)
+    all_refs = []
+    for ref in required + selected:
+        if ref not in all_refs:
+            all_refs.append(ref)
+    if len(all_refs) > 8:
+        raise ConfigError("host allows at most 8 required+selected references per skill; narrow the selection")
+    if not entry.is_file():
+        raise ConfigError(f"skill entry not found: {entry}")
+    ref_rows = []
+    for ref in all_refs:
+        if not ref.startswith("references/") or not ref.endswith(".md") or ".." in ref.split("/"):
+            raise ConfigError(f"invalid reference path: {ref!r}")
+        path = (skill_dir / ref).resolve()
+        try:
+            path.relative_to(skill_dir.resolve())
+        except ValueError as exc:
+            raise ConfigError(f"reference escapes skill directory: {ref!r}") from exc
+        if not path.is_file():
+            raise ConfigError(f"reference not found: {ref}")
+        data = path.read_bytes()
+        ref_rows.append({
+            "path": ref, "required": ref in required, "selected": ref in selected,
+            "bytes": len(data), "sha256": hashlib.sha256(data).hexdigest(),
+        })
+    entry_bytes = entry.stat().st_size
+    # Host rendering and wrapper text add a small amount beyond raw file bytes.
+    rendered_overhead = 1024
+    wrapper_overhead = 1024
+    ref_overhead = 128 * len(ref_rows)
+    estimate = entry_bytes + rendered_overhead + wrapper_overhead + ref_overhead + sum(r["bytes"] for r in ref_rows)
+    result = {
+        "ok": estimate <= limit,
+        "profile": config.profile,
+        "skill": args.skill or (skill_dir.name if config.profile == "ctf-exp" else config.section("skill").get("name")),
+        "skill_dir": str(skill_dir),
+        "entry": {"path": str(entry), "bytes": entry_bytes},
+        "required_references": required,
+        "selected_references": selected,
+        "references": ref_rows,
+        "estimated_bytes": estimate,
+        "host_limit_bytes": limit,
+        "headroom_estimate": limit - estimate,
+        "estimated_ok": estimate <= limit,
+        "assumptions": {"rendered_overhead": rendered_overhead, "wrapper_overhead": wrapper_overhead, "per_reference_overhead": 128},
+        "note": note + "; limit check is an estimate, actual host assembly may vary slightly",
+    }
+    if args.json:
+        _print_json(result)
+    else:
+        print(f"skill: {result['skill']} ({result['skill_dir']})")
+        print(f"entry: {entry} ({entry_bytes} B)")
+        for row in ref_rows:
+            print(f"ref:   {row['path']} ({row['bytes']} B) required={row['required']} selected={row['selected']}")
+        print(f"estimate: {estimate} / {limit} B (headroom {limit - estimate} B) -> {'OK' if result['estimated_ok'] else 'TOO LARGE'}")
+        print("note: " + result["note"])
+    return 0 if result["estimated_ok"] else 1
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="cdistill", description="Capability distillation lint/build/eval adapters")
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
@@ -662,6 +758,15 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--force", action="store_true")
     p.add_argument("--json", action="store_true")
     p.set_defaults(func=cmd_install)
+
+    p = sub.add_parser("bundle", help="estimate host skill material bundle size before requesting method cards")
+    p.add_argument("--config")
+    p.add_argument("--skill", help="ctf-exp skill name (e.g. pwn-exploit)")
+    p.add_argument("--refs", help="comma-separated references/*.md paths")
+    p.add_argument("--reference", action="append", default=[], help="reference path (repeatable)")
+    p.add_argument("--limit", type=int, help="host byte limit (default 65536)")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=cmd_bundle)
     return parser
 
 

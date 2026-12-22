@@ -261,3 +261,9 @@ CLI 最小集：`cdistill lint`（schema/links/policy/size/dedupe/eval）、`cdi
 - 主机新鲜度：`expected_catalog_hash` 与 `method-index.json` SHA-256 对比（与 DSH `method_lookup` 的 `catalog_hash` 计算一致），`inspect`/`lint`/`build` 暴露当前/期望/匹配状态；不一致时提示重建/刷新 host。
 - 自动化：`build --apply --run-commands` 按配置执行目标 `build`/`tests` 命令并报告失败；`install` 通过 symlink/copy 安装到 DSH skills root（默认 dry-run，冲突需 `--force`）。
 - 测试：38 项 unittest（含 lifecycle/migrate/install/run-commands/catalog-hash），真实 exp opt-in 集成测试同步校验 expected hash；CI Python 3.10/3.12。
+
+## 15. 实现记录（v0.3.0）
+
+- 新增 `cdistill bundle`：按 DSH 宿主 `materials.mjs` 的组成估算技能材料体积（`SKILL.md` + `skill-materials.json` 声明的 required references + 选定 references + 保守 wrapper/渲染开销），默认 64 KiB 上限、最多 8 个 reference、路径越界/缺失检查；输出逐文件 bytes/sha256、估算总量与 headroom。
+- 背景：P006 首次 followup 同时选择 `kernel.md` + `kernel-bypass.md`（加上 `SKILL.md` 与 required `core-preconditions.md` 实际超过 64 KiB），宿主阻断并令 Solver work 进入 `failed/refusal`；supervisor 诊断后用单卡 `kernel-bypass.md` 重发恢复。`bundle` 把该 preflight 变成 supervisor 可执行命令。
+- 测试：41 项 unittest（新增 bundle 估计/限额/非法路径/plain 适配）+ 真实 exp 集成测试（大包拒绝、窄包通过）。

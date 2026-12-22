@@ -7,6 +7,7 @@ Run with:
 import json
 import os
 import hashlib
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -110,6 +111,26 @@ class RealExpIntegrationTests(unittest.TestCase):
             self.assertEqual(dry["catalog_hash"], config["expected_catalog_hash"])
             self.assertEqual(dry["expected_catalog_hash"], config["expected_catalog_hash"])
             self.assertFalse((tmp / "registry.json").exists())
+            # Bundle-size preflight matches the real host limit situation:
+            # SKILL.md + core-preconditions + kernel.md + kernel-bypass.md > 64 KiB.
+            bad = subprocess.run(
+                [sys.executable, str(ROOT / "scripts/cdistill.py"), "bundle", "--config", str(cfg_path),
+                 "--skill", "pwn-exploit", "--refs", "references/kernel.md,references/kernel-bypass.md", "--json"],
+                capture_output=True, text=True,
+            )
+            self.assertEqual(bad.returncode, 1)
+            bad_data = json.loads(bad.stdout)
+            self.assertFalse(bad_data["ok"])
+            self.assertIn("references/core-preconditions.md", bad_data["required_references"])
+            good = subprocess.run(
+                [sys.executable, str(ROOT / "scripts/cdistill.py"), "bundle", "--config", str(cfg_path),
+                 "--skill", "pwn-exploit", "--refs", "references/kernel-bypass.md", "--json"],
+                capture_output=True, text=True,
+            )
+            self.assertEqual(good.returncode, 0, good.stderr)
+            good_data = json.loads(good.stdout)
+            self.assertTrue(good_data["ok"])
+            self.assertGreater(good_data["headroom_estimate"], 0)
 
 
 if __name__ == "__main__":

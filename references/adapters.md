@@ -100,7 +100,17 @@ If a new target layout appears (incident playbooks, internal wiki, RAG index, an
 
 Keep domain/target specifics in the adapter or profile, not in the core card model or `SKILL.md` flow. If target outputs require custom code generation, prefer a separate target-owned build command recorded in `post_apply_actions` over hardcoded rewrites in the adapter.
 
-## 5. DSH installation
+## 5. Bundle-size preflight
+
+Before assigning method cards in `skill_plan`/followup, estimate the host material bundle:
+
+```sh
+python3 scripts/cdistill.py bundle --config <adapter.yaml> --skill <skill> --refs references/a.md,references/b.md
+```
+
+The estimate includes `SKILL.md`, `skill-materials.json` `required_references`, selected references, and conservative render/wrapper overhead; default limit is 65536 bytes (host `analysis-orchestration` limit) and at most 8 references. It exits non-zero when over limit. Validate against the host if versions differ; the exact formula is an estimate, not a guarantee.
+
+## 6. DSH installation
 
 DSH local skill discovery accepts `<name>/SKILL.md` or `<name>.md` under project/user skill roots or `customSkillDirs`, and does not recurse into nested `**/SKILL.md`. Clone/symlink this repository as `<skills-root>/capability-distillation/` (or add its parent to `customSkillDirs`). The skill itself only needs `SKILL.md` and `references/`; `scripts/` and `examples/` are used by humans/agents running the CLI.
 

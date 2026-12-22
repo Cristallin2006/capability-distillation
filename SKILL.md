@@ -55,6 +55,7 @@ python3 scripts/cdistill.py build   --config <adapter.yaml> --apply
 python3 scripts/cdistill.py build   --config <adapter.yaml> --apply --run-commands
 python3 scripts/cdistill.py review  --config <adapter.yaml> --out review.md
 python3 scripts/cdistill.py new --config <adapter.yaml> --type method --id <kebab-id> --title "..."
+python3 scripts/cdistill.py bundle --config <adapter.yaml> --skill <skill> --refs references/a.md,references/b.md
 python3 scripts/cdistill.py migrate --config <adapter.yaml> --id <legacy-id> --apply
 python3 scripts/cdistill.py status  --config <adapter.yaml> --id <id> --set needs_recheck --reason "..." --apply
 python3 scripts/cdistill.py install --scope user --apply
@@ -64,6 +65,7 @@ python3 scripts/cdistill.py install --scope user --apply
 - `status` changes lifecycle state; activation validates the card; `needs_recheck`/`superseded`/`retired` require `--reason`.
 - `build --run-commands` executes configured target `build`/`tests` commands only after `--apply` (dry-run only prints them).
 - `install` links/copies this repo into a DSH skills root (`capability-distillation`); dry-run unless `--apply`.
+- `bundle` preflights host skill-bundle size before a `skill_plan`/followup: it includes the skill entry, `skill-materials.json` required references and selected references, and flags >64 KiB combinations (the failure mode that blocks Solver launch/refusal).
 
 Read only what the current gate needs:
 

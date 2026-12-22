@@ -25,6 +25,7 @@ python3 scripts/cdistill.py review  --config examples/plain-skill/target/.capdis
 python3 scripts/cdistill.py init --root /path/to/skill --profile plain-skill
 python3 scripts/cdistill.py new --config /path/to/skill/.capdist/adapter.yaml \
   --type method --id my-card --title "My card"
+python3 scripts/cdistill.py bundle --config <adapter.yaml> --skill <skill> --refs references/a.md
 python3 scripts/cdistill.py status --config /path/to/skill/.capdist/adapter.yaml \
   --id my-card --set active --apply
 python3 scripts/cdistill.py migrate --config <adapter.yaml> --id <legacy-id> --apply
@@ -111,11 +112,11 @@ python3 -m unittest discover -s tests -v
 
 CI runs the same suite on Python 3.10/3.12. The real-exp adapter integration test is opt-in (`CAPDIST_REAL_EXP=/path/to/DSH-CTF-Mode-Exp python3 -m unittest tests.test_real_exp -v`).
 
-Lifecycle coverage includes: draft tolerance vs activation validation, active-only eval/delivery, `review_after`/review-interval warnings, `status` transitions, `migrate` draft sidecars for legacy cards, install/force conflict handling, target `--run-commands` success/failure, and catalog_hash match/mismatch.
+Lifecycle coverage includes: draft tolerance vs activation validation, active-only eval/delivery, `review_after`/review-interval warnings, `status` transitions, `migrate` draft sidecars for legacy cards, install/force conflict handling, target `--run-commands` success/failure, catalog_hash match/mismatch and bundle-size preflight (including the real 64 KiB refusal case).
 
 ## Scope and limits
 
-- Implemented: card/registry/eval contracts, both adapters, draft/active lifecycle, migration starters, status transitions, install helper, catalog hash freshness checks and target command runner. Remaining: full automatic target alias/test-count generation, lifecycle telemetry, live DSH `method_lookup`/`skill_delivery` validation, and optional DSH bundle packaging (target build/tests and host refresh are reported as post-apply actions).
+- Implemented: card/registry/eval contracts, both adapters, draft/active lifecycle, migration starters, status transitions, install helper, catalog hash freshness checks, target command runner and `bundle` size preflight (SKILL.md + required + selected references). Remaining: full automatic target alias/test-count generation, lifecycle telemetry, live DSH `method_lookup`/`skill_delivery` validation, and optional DSH bundle packaging (target build/tests and host refresh are reported as post-apply actions).
 - The CLI's lexical scorer is deterministic and portable, not a replacement for a production retriever; eval contract is designed to be reused with other scorers.
 - Legacy cards are loaded with inferred metadata and reported; they are not silently treated as reviewed under this standard.
 - No real writeups, flags, session exports or private incident data are included in this repository.

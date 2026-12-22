@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.0 — 2026-12-22
+
+- Add `cdistill bundle` size preflight for skill/method-card bundles: includes `SKILL.md`, `skill-materials.json` required references and selected references, applies host 64 KiB default limit, enforces ≤8 references/path safety and reports headroom/sha256. Directly mirrors the DSH `analysis-orchestration` host material limit that blocked a P006 followup when two large kernel cards were selected together.
+- Add fixture/plain/real-exp tests for bundle estimation; real-checkout integration now verifies the >64 KiB combination is rejected and the narrowed single-card selection fits.
+
 ## 0.2.0 — 2026-12-22
 
 - Lifecycle and delivery states: only `status: active` cards are delivered/evaluated; drafts, `needs_recheck`, `superseded` and `retired` are excluded. Draft content-completeness findings are warnings; activation validates strictly. Added `review_after`, `superseded_by`, `lifecycle_note`, review-interval/overdue warnings and `statuses` in eval config.
