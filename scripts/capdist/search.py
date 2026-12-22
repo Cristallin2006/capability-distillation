@@ -55,7 +55,6 @@ def card_tokens(card: Card) -> dict[str, float]:
         (meta.get("domain", []), 2.0),
         (meta.get("preconditions", []), 1.5),
         (meta.get("failure_boundaries", []), 1.0),
-        (meta.get("anti_signals", []), 0.5),
         (meta.get("summary", ""), 1.5),
     ]
     weights: dict[str, float] = {}
@@ -100,6 +99,18 @@ def search(cards: list[Card], query: str, top_k: int = 5, min_score: float = 0.0
         score = sum(weights[token] for token in matched)
         # Mild reward for covering a larger fraction of the query terms.
         score *= 0.75 + 0.25 * (len(matched) / max(1, len(q_tokens)))
+        # Anti-signals are negative cues: they never positively retrieve a card.
+        # Penalize query terms that occur only in anti-signals (not in positive metadata),
+        # so a generic "Dirty Pipe" or generic stack-ROP query does not outrank the
+        # DF/FMASK-specific cards that list those lookalikes as anti-signals.
+        anti_tokens: set[str] = set()
+        for item in card.metadata.get("anti_signals", []) or []:
+            if isinstance(item, str):
+                anti_tokens.update(tokenize(item))
+        anti_only = anti_tokens - set(weights)
+        anti_hits = [token for token in q_tokens if token in anti_only]
+        if anti_hits:
+            score *= 0.75 ** min(len(anti_hits), 8)
         # Exact phrase bonus on high-signal metadata (or its normalized text).
         high_signal = " ".join(
             str(v)

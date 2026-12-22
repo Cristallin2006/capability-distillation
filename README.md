@@ -112,7 +112,7 @@ python3 -m unittest discover -s tests -v
 
 CI runs the same suite on Python 3.10/3.12. The real-exp adapter integration test is opt-in (`CAPDIST_REAL_EXP=/path/to/DSH-CTF-Mode-Exp python3 -m unittest tests.test_real_exp -v`).
 
-Lifecycle coverage includes: draft tolerance vs activation validation, active-only eval/delivery, `review_after`/review-interval warnings, `status` transitions, `migrate` draft sidecars for legacy cards, install/force conflict handling, target `--run-commands` success/failure, catalog_hash match/mismatch and bundle-size preflight (including the real 64 KiB refusal case).
+Lifecycle coverage includes: draft tolerance vs activation validation, active-only eval/delivery, `review_after`/review-interval warnings, `status` transitions, `migrate` draft sidecars for legacy cards, install/force conflict handling, target `--run-commands` success/failure, catalog_hash match/mismatch, bundle-size preflight (including the real 64 KiB refusal case), compact catalog preservation and anti-signal/confusable-negative retrieval behavior.
 
 ## Scope and limits
 

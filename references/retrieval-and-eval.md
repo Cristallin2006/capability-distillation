@@ -52,6 +52,7 @@ queries:
 - `min_score` prevents shared stopword-style tokens from creating low-score "hits"; choose it based on the scorer and the eval set.
 - Thresholds are checked by `cdistill eval` and `cdistill lint`; a failed eval is a lint error.
 - Only cards whose `status` is in `statuses` (default `[active]`) are searched. When you deactivate a card (`needs_recheck`/`superseded`/`retired`), update eval expectations or reactivate the card; otherwise positive queries fail rather than silently passing.
+- **Anti-signals are negative cues, not positive metadata.** They should never contribute retrieval weight; cdistill penalizes query terms that appear only in anti-signals. Keep `anti_signals` concrete (the lookalike technique and why it is excluded) and add at least one **confusable negative** query during review (e.g., generic Dirty Pipe vs a DF+pipe card; generic kernel stack ROP vs a DF+stack card; a generic SMAP/AC query vs a SYSCALL-FMASK card). A negative set of only far-domain queries (Windows, RISC-V) is too weak to expose over-broad aliases.
 
 ## 4. Evaluating in this repository
 

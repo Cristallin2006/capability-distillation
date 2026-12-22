@@ -79,6 +79,7 @@ Drafts are tolerated for content-completeness (warnings) but still fail structur
 - Reconciles manifest: adds missing `skills/<skill>/<reference>` paths (sorted/deduped).
 - Does **not** edit the target's Python alias map (`tools/build_method_library.py`), generated method index, README, or hardcoded test counts. It reports `aliases_missing`, `index_missing`, and `post_apply_actions` (including configured `commands.build`) so the target build/tests run under the target repo's own rules. This is deliberate: those are target-owned generated artifacts.
 - `--run-commands` executes configured `commands.build` and `commands.tests`/`test` after `--apply` (dry-run only prints planned commands); command failures make `build` exit non-zero. `post_command_catalog_hash` reports the index hash after target build.
+- Catalog merges preserve the target's compact one-card-per-line JSON layout; only added/updated card lines change in git. Updates compare/replace title, signals, aliases, preconditions, failure boundaries, counterexamples and tags (so tightened tags do not leave stale entries). Manifests and private registry/evals remain conventional pretty JSON/plain text.
 - After apply, rebuild the target method library, run target tests, and refresh/restart the host so the live `method_lookup` sees the new catalog. A dry-run plan is not "published".
 
 **Known limits**:

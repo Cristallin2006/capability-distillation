@@ -248,7 +248,7 @@ class CtfExpAdapter:
                 plan["catalog_add"].append(entry)
                 warnings.append(f"card {target_id} missing from catalog; run build --apply")
             elif existing is not None:
-                changed = any(existing.get(k) != entry.get(k) for k in ("title", "signals", "aliases", "preconditions", "failure_boundaries", "counterexamples") if k in entry)
+                changed = any(existing.get(k) != entry.get(k) for k in ("title", "signals", "aliases", "preconditions", "failure_boundaries", "counterexamples", "tags") if k in entry)
                 if changed:
                     plan["catalog_update"].append(entry)
                     warnings.append(f"card {target_id} catalog metadata differs; build --apply will update fields")
@@ -371,15 +371,9 @@ class CtfExpAdapter:
             if entry.get("id") in by_id:
                 existing = catalog_cards[by_id[entry["id"]]]
                 merged = dict(existing)
-                for key in ("title", "signals", "aliases", "preconditions", "failure_boundaries", "counterexamples"):
+                for key in ("title", "signals", "aliases", "preconditions", "failure_boundaries", "counterexamples", "tags"):
                     if key in entry:
                         merged[key] = entry[key]
-                merged_tags = list(existing.get("tags") or [])
-                for tag in entry.get("tags", []):
-                    if tag not in merged_tags:
-                        merged_tags.append(tag)
-                if merged_tags:
-                    merged["tags"] = merged_tags
                 catalog_cards[by_id[entry["id"]]] = merged
         catalog_out = dict(catalog)
         catalog_out["cards"] = catalog_cards
@@ -423,7 +417,7 @@ class CtfExpAdapter:
             if self.registry_path:
                 base.write_json(self.registry_path, registry_data)
             if plan["catalog_add"] or plan["catalog_update"]:
-                base.write_json(self.catalog_path, catalog_out)
+                base.write_catalog(self.catalog_path, catalog_out)
             if plan["manifest_add"]:
                 base.write_json(self.manifest_path, manifest)
             plan_out["applied"] = True

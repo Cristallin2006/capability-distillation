@@ -53,6 +53,24 @@ class SearchEvalTests(unittest.TestCase):
         self.assertFalse(report["summary"]["passed"])
         self.assertTrue(report["queries"][0]["false_positive"])
 
+    def test_anti_signals_penalize_lookalike_queries(self):
+        df_card = card(
+            "df-pipe", "DF backward copy underflow",
+            ["DF=1 backwards copy_from_user into adjacent pipe ring", "page cache write"],
+            ["DF backwards copy_from_user"],
+            anti=["ordinary pipe merge CVE-2022-0847 without DF or FMASK primitive"],
+        )
+        generic = card(
+            "generic-pipe", "Ordinary pipe merge",
+            ["pipe merge and page cache"], ["pipe merge CVE-2022-0847"],
+        )
+        hits = {hit.card.id: hit.score for hit in search.search([df_card, generic], "Dirty Pipe CVE-2022-0847 page cache merge", top_k=5, min_score=0.0)}
+        self.assertIn("generic-pipe", hits)
+        self.assertTrue("df-pipe" not in hits or hits["df-pipe"] < hits["generic-pipe"])
+        # The DF-specific query still finds the DF card, and anti-signal text alone is not positive evidence.
+        df_hits = search.search([df_card, generic], "DF backwards copy_from_user adjacent pipe ring", top_k=5, min_score=0.0)
+        self.assertEqual(df_hits[0].card.id, "df-pipe")
+
 
 if __name__ == "__main__":
     unittest.main()

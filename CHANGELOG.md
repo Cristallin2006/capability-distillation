@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.1 — 2026-12-22
+
+- Preserve the ctf-exp target knowledge catalog's compact one-card-per-line format during `build --apply` instead of pretty-printing the whole file; avoids a large formatting-only diff on real DSH-CTF-Mode-Exp reconciliation. Unknown catalog shapes fall back to pretty JSON.
+- Add a regression test that removes a fixture catalog entry, rebuilds, and verifies compact catalog formatting plus the restored entry.
+- Fix retrieval anti-signals: anti-signal tokens no longer contribute positive weight, and query terms that occur only in anti-signals penalize lookalike cards (so generic Dirty Pipe / generic stack-ROP queries do not outrank the DF/FMASK cards that list them as counterexamples). Add unit coverage and document confusable-negative eval practice.
+- Fix ctf-exp catalog updates to replace `tags` exactly (and detect tag drift), preventing stale tags from lingering after metadata tightening; extend the compact-catalog regression test to cover tag replacement.
+
 ## 0.3.0 — 2026-12-22
 
 - Add `cdistill bundle` size preflight for skill/method-card bundles: includes `SKILL.md`, `skill-materials.json` required references and selected references, applies host 64 KiB default limit, enforces ≤8 references/path safety and reports headroom/sha256. Directly mirrors the DSH `analysis-orchestration` host material limit that blocked a P006 followup when two large kernel cards were selected together.

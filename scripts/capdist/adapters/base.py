@@ -161,6 +161,28 @@ def write_json(path: Path, value: Any) -> None:
     path.write_text(json.dumps(value, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
 
+def write_catalog(path: Path, catalog: dict[str, Any]) -> None:
+    """Write a ctf-exp knowledge catalog in the target's compact one-card-per-line format.
+
+    The target repository keeps each card on a single line; a generic pretty JSON
+    writer causes a huge formatting-only diff. Preserve the expected layout when
+    the catalog has only version/cards; fall back to pretty JSON for unknown shapes.
+    """
+    extra = [key for key in catalog if key not in ("version", "cards")]
+    cards = catalog.get("cards")
+    if extra or not isinstance(cards, list):
+        write_json(path, catalog)
+        return
+    lines = ["{", f'  "version":{json.dumps(catalog.get("version", 1))},', '  "cards":[']
+    for index, card in enumerate(cards):
+        line = "    " + json.dumps(card, ensure_ascii=False, separators=(",", ":"))
+        if index < len(cards) - 1:
+            line += ","
+        lines.append(line)
+    lines.extend(["  ]", "}"])
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
 def check_skill_entry(path: Path, policy: dict[str, Any]) -> tuple[list[str], list[str], dict[str, Any]]:
     errors: list[str] = []
     warnings: list[str] = []

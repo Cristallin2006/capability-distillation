@@ -266,4 +266,16 @@ CLI 最小集：`cdistill lint`（schema/links/policy/size/dedupe/eval）、`cdi
 
 - 新增 `cdistill bundle`：按 DSH 宿主 `materials.mjs` 的组成估算技能材料体积（`SKILL.md` + `skill-materials.json` 声明的 required references + 选定 references + 保守 wrapper/渲染开销），默认 64 KiB 上限、最多 8 个 reference、路径越界/缺失检查；输出逐文件 bytes/sha256、估算总量与 headroom。
 - 背景：P006 首次 followup 同时选择 `kernel.md` + `kernel-bypass.md`（加上 `SKILL.md` 与 required `core-preconditions.md` 实际超过 64 KiB），宿主阻断并令 Solver work 进入 `failed/refusal`；supervisor 诊断后用单卡 `kernel-bypass.md` 重发恢复。`bundle` 把该 preflight 变成 supervisor 可执行命令。
-- 测试：41 项 unittest（新增 bundle 估计/限额/非法路径/plain 适配）+ 真实 exp 集成测试（大包拒绝、窄包通过）。
+- 测试：42 项 unittest（新增 bundle 估计/限额/非法路径/plain 适配与 catalog 紧凑格式保持）+ 真实 exp 集成测试（大包拒绝、窄包通过）。
+
+## 17. 实现记录（v0.3.1 检索修复）
+
+- P006 真实评测暴露 `search.card_tokens` 把 `anti_signals` 当正向权重（0.5），导致标注为反例的通用 Dirty Pipe/通用栈 ROP 查询反而命中新卡；改为 anti-signal 不参与正向权重，仅对“只出现在 anti-signal 中”的查询词做惩罚（0.75^n），并新增单元测试。
+- 真实 P006 eval 从仅 3 个远域负例扩展到 9 个负例（含 Dirty Pipe、通用内核栈 ROP、setxattr 堆喷、modprobe_path、SMAP/AC、通用 canary ROP 等 confusable 查询），正例 6/6、负例 0 FP；目标测试同步加入 confusable negatives。
+- 真实 P006 对账还发现 catalog 更新只追加 tags、不替换/删除旧 tag，导致收紧后的 `modprobe`/`rop`/`kpti`/`direction-flag` 仍留在 catalog；`_target_checks` 与 merge 现在比较并精确替换 `tags`，回归测试验证旧 tag 被移除。
+- 测试：43 项 unittest（新增 anti-signal 检索测试与 catalog 格式/tag 替换测试）+ 真实 exp 集成测试；DSH-CTF-Mode-Exp `tests/run.py` 24 组通过。
+
+## 16. 实现记录（v0.3.1）
+
+- 真实 P006 对账发现 `ctf-exp` 的 catalog 写出会用 pretty JSON 重排整个 `knowledge-catalog.json`（约 1700 行格式 diff）；P005 时由手工/旧流程避免了该问题。改为按目标格式写“每卡一行”的紧凑 JSON，只有新增/更新卡行变化；未知 top-level 形状回退 pretty JSON。新增回归测试，真实目标 diff 从 1747 行降至 4 行（3 张新卡 + 逗号）。
+- 测试：42 项 unittest + 真实 exp 集成测试；DSH-CTF-Mode-Exp 的 `tests/run.py`（含 method-library/knowledge-library）通过。
