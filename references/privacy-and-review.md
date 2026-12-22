@@ -35,6 +35,7 @@ A new method card is reviewed by someone other than its author before release. U
 ### Content and evidence
 
 - Are observed/inferred/verified claims distinguished? Do key claims have reproducible commands/outputs/artifacts?
+- Are lifecycle fields accurate (`status`, `last_reviewed`, `review_after`, `recheck_when`)? Draft/needs_recheck cards must not be treated as delivered.
 - Is the reported verification scope accurate (local vs target, host-only, build/version, forced mitigations, root/privilege)? Are unverified remote/flag claims absent?
 - Is the source ledger complete and private? Do `source_refs` resolve? Is anything copied verbatim from a WP that should be paraphrased?
 
@@ -54,6 +55,7 @@ A new method card is reviewed by someone other than its author before release. U
 
 - For plain skill: `SKILL.md` description ≤500 chars, name kebab-case, trigger/anti-trigger accurate, links resolve, install layout `<name>/SKILL.md`.
 - For `ctf-exp`: dry-run build plan reviewed; catalog/manifest/method-index/aliases consistent; target build/tests run; private/WP material not in public cards; host catalog refresh/restart planned. Remember target build may be required after adding cards and before live retrieval.
+- Compare `catalog_hash` from `cdistill inspect`/`build` with the live host lookup receipt; if they differ, the host is stale even when static files/tests pass.
 - No automatic apply/push without authorization. Default dry-run; record what was changed and why.
 
 ## 4. Reviewer outcomes

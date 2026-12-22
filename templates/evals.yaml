@@ -1,5 +1,6 @@
 schema: capdist.eval/v1
 top_k: 3
+statuses: [active]
 thresholds:
   positive_hit_rate: 1.0
   max_negative_fp: 0

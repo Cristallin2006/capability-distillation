@@ -135,22 +135,23 @@ recheck_when: [...]
 ### 6.3 Adapter 合同
 
 ```yaml
-# .capdist/adapter.yaml（目标仓或私有工作目录）
+# .capdist/adapter.yaml 或私有工作目录中的 adapter.yaml
 schema: capdist.adapter/v1
 profile: ctf-exp       # or plain-skill
-root: /root/src/DSH-CTF-Mode-Exp
-cards: skills/{skill}/references
-private_ledger: /root/src/capability-sources   # 不入目标仓
-targets:
-  catalog: plugins/analysis-memory/knowledge-catalog.json
-  aliases: tools/build_method_library.py
-  manifest: tools/install-manifest.json
-  tests: [tests/method-library.mjs, tests/knowledge-library.mjs]
-  supervisor: skills/ctf-supervisor/SKILL.md
-commands: {build: ..., test: ...}
+root: /path/to/DSH-CTF-Mode-Exp
+sidecar_dir: /path/to/private/ctf-exp-metadata
+eval: /path/to/private/ctf-exp-evals.yaml
+private_ledger: /path/to/private/source-ledger.yaml
+method_index: method-library/method-index.json
+catalog: plugins/analysis-memory/knowledge-catalog.json
+manifest: tools/install-manifest.json
+expected_catalog_hash: <sha256 of method-index.json>   # 可选 stale-host 检查
+outputs: {registry: /path/to/private/ctf-exp-registry.json}
+commands: {build: [python3, tools/build_method_library.py], tests: [...]}
+policy: {max_injectable_bytes: 20480, allow_case_private: true}
 ```
 
-Adapter 至少实现：`inspect/cards`、`validate`、`build`、`apply`（默认 dry-run/patch）、`eval`、`privacy_scan`；exp 额外 `supervisor_audit`、`catalog_refresh_check`。普通 adapter 可只实现前四项。
+参考实现中 adapter 提供 `load_cards`、`lint`、`build(apply)`（默认 dry-run）、`eval`、`new_card_target`；CLI 另有 `migrate`（legacy → draft sidecar）与 `status`（metadata 状态迁移）；exp 额外提供 `catalog_hash`、target plan 与 `commands` 运行。Supervisor 审计仍是私有流程产物，不自动写入公开目标仓。
 
 ## 7. 泛用性增强机制
 
@@ -203,7 +204,7 @@ CLI 最小集：`cdistill lint`（schema/links/policy/size/dedupe/eval）、`cdi
 - **P0 设计确认**：已完成。
 - **P1 MVP**：已实现 —— SKILL.md/references/templates/schemas、`cdistill`（init/new/lint/build/eval/review/inspect）、plain-skill adapter、非 CTF fixture、unittest + CI。已证明脱离 DSH/CTF 可用。
 - **P2 exp adapter（MVP 部分已实现）**：已实现 method-index 读取、外部 sidecar、legacy 计数、catalog/manifest/short-id 匹配与 dry-run/apply、eval；`method-index`/Python alias/测试计数/目标 build 作为 `post_apply_actions` 留给目标仓。真实 `DSH-CTF-Mode-Exp` 的只读集成（252 方法、1 个 canonical sidecar、251 legacy、catalog/manifest 无漂移、eval 通过）已验证；完整自动 alias/计数生成仍属后续。
-- **P3 生命周期/反馈/可选 DSH bundle**：recheck/retire、检索 telemetry、live `method_lookup`/`skill_delivery`、安装脚本或可选 bundle；待后续。
+- **P3 生命周期/安装（已实现部分）**：draft/active 交付过滤、`status`/`migrate` 生命周期命令、`review_after`/review interval 告警、`install` 安装脚本、`build --run-commands`、`expected_catalog_hash` stale-host 检查已实现（v0.2.0）。检索 telemetry、live `method_lookup`/`skill_delivery` 自动验证、可选 DSH bundle 待后续。
 
 验收指标（先记基线，再设阈值）：
 
@@ -251,4 +252,12 @@ CLI 最小集：`cdistill lint`（schema/links/policy/size/dedupe/eval）、`cdi
 - 检索：确定性词法评分（字段加权、短语加分、CJK bigram、`min_score`、正/负查询）；eval schema 与阈值进入 lint。
 - exp 目标兼容：catalog 现有条目可能用短 id，而 method-index 用 `skill/reference` 全 id；adapter 同时按 target id、`skill+reference` 与短 id 匹配，新增条目用 canonical 短 id。
 - 安全/写回：默认 dry-run；`--apply` 只写 adapter 声明/目标 reconcile 的 registry/catalog/manifest；Python alias 表、method-index、硬编码测试计数和 host 重启不自动修改，作为 `post_apply_actions` 明示。
-- 真实经验：对 `/root/src/DSH-CTF-Mode-Exp` 只读接入已验证（见测试/README）；未把任何 WP/flag/私有 session 数据放进本仓库。
+- 真实经验：对本地真实 `DSH-CTF-Mode-Exp` checkout 只读接入已验证（见测试/README）；未把任何 WP/flag/私有 session 数据放进本仓库。
+
+## 14. 实现记录（v0.2.0）
+
+- 生命周期：`status` 命令（draft/active/needs_recheck/superseded/retired；激活时校验；needs_recheck/superseded/retired 必须有理由；replacement 存在性检查）；`migrate` 为 legacy 卡生成 draft sidecar starter（不自动激活）；`review_after` 与 `policy.review_interval_days` 告警；draft 内容缺失降级为 warning，`--strict` 仍失败。
+- 交付过滤：eval 默认只检索 `status: active`（可配 `statuses`）；exp 目标 reconcile 只看 active 卡，非 active 卡不再加入 catalog/manifest，仍留在目标中的非 active 卡会产生显式 warning。
+- 主机新鲜度：`expected_catalog_hash` 与 `method-index.json` SHA-256 对比（与 DSH `method_lookup` 的 `catalog_hash` 计算一致），`inspect`/`lint`/`build` 暴露当前/期望/匹配状态；不一致时提示重建/刷新 host。
+- 自动化：`build --apply --run-commands` 按配置执行目标 `build`/`tests` 命令并报告失败；`install` 通过 symlink/copy 安装到 DSH skills root（默认 dry-run，冲突需 `--force`）。
+- 测试：38 项 unittest（含 lifecycle/migrate/install/run-commands/catalog-hash），真实 exp opt-in 集成测试同步校验 expected hash；CI Python 3.10/3.12。

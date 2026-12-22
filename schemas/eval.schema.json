@@ -3,35 +3,120 @@
   "$id": "https://example.invalid/capdist/eval.schema.json",
   "title": "capdist.eval/v1",
   "type": "object",
-  "required": ["schema", "queries"],
+  "required": [
+    "schema",
+    "queries"
+  ],
   "properties": {
-    "schema": {"const": "capdist.eval/v1"},
-    "top_k": {"type": "integer", "minimum": 1},
-    "min_score": {"type": "number", "minimum": 0},
+    "schema": {
+      "const": "capdist.eval/v1"
+    },
+    "top_k": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "min_score": {
+      "type": "number",
+      "minimum": 0
+    },
     "thresholds": {
       "type": "object",
       "properties": {
-        "positive_hit_rate": {"type": "number", "minimum": 0, "maximum": 1},
-        "max_negative_fp": {"type": "integer", "minimum": 0}
+        "positive_hit_rate": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "max_negative_fp": {
+          "type": "integer",
+          "minimum": 0
+        }
       }
     },
     "queries": {
       "type": "array",
       "items": {
         "type": "object",
-        "required": ["id", "query"],
+        "required": [
+          "id",
+          "query"
+        ],
         "properties": {
-          "id": {"type": "string"},
-          "kind": {"enum": ["positive", "negative"]},
-          "query": {"type": "string", "minLength": 1},
-          "expect": {"type": "array", "items": {"type": "string"}},
-          "forbid": {"type": "array", "items": {"type": "string"}},
-          "top_k": {"type": "integer", "minimum": 1},
-          "min_score": {"type": "number", "minimum": 0}
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "positive",
+              "negative"
+            ]
+          },
+          "query": {
+            "type": "string",
+            "minLength": 1
+          },
+          "expect": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "forbid": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "top_k": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "min_score": {
+            "type": "number",
+            "minimum": 0
+          }
         },
         "allOf": [
-          {"if": {"properties": {"kind": {"const": "positive"}}}, "then": {"required": ["expect"]}},
-          {"if": {"properties": {"kind": {"const": "negative"}}}, "then": {"required": ["forbid"]}}
+          {
+            "if": {
+              "properties": {
+                "kind": {
+                  "const": "positive"
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "expect"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "kind": {
+                  "const": "negative"
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "forbid"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "statuses": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "draft",
+          "active",
+          "needs_recheck",
+          "superseded",
+          "retired"
         ]
       }
     }

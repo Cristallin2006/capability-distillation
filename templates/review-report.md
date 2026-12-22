@@ -21,6 +21,7 @@
 ## Target integration
 - [ ] lint/build/eval/CI passed; target build/test actions recorded.
 - [ ] Private ledger updated; host catalog refresh/restart planned if needed.
+- [ ] Lifecycle fields set (`last_reviewed`, `review_after`, `recheck_when`, `status`); drafts are not treated as active/delivered; retired/superseded cards removed from delivery explicitly.
 
 ## Verdict
 - [ ] Accept  [ ] Accept with follow-ups  [ ] Reject / needs_more_evidence

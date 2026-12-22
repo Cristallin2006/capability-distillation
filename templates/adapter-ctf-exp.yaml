@@ -5,6 +5,7 @@ sidecar_dir: .capdist/cards
 method_index: method-library/method-index.json
 catalog: plugins/analysis-memory/knowledge-catalog.json
 manifest: tools/install-manifest.json
+expected_catalog_hash: ""   # sha256(method-library/method-index.json), compare with host lookup receipt
 eval: .capdist/evals.yaml
 outputs:
   registry: .capdist/registry.json

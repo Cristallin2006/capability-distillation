@@ -6,6 +6,7 @@ Run with:
 
 import json
 import os
+import hashlib
 import sys
 import tempfile
 import unittest
@@ -87,6 +88,7 @@ class RealExpIntegrationTests(unittest.TestCase):
                 "catalog": "plugins/analysis-memory/knowledge-catalog.json",
                 "manifest": "tools/install-manifest.json",
                 "method_index": "method-library/method-index.json",
+                "expected_catalog_hash": hashlib.sha256((exp / "method-library/method-index.json").read_bytes()).hexdigest(),
             }
             cfg_path = tmp / "adapter.yaml"
             cfg_path.write_text(yaml_subset.dumps(config) + "\n")
@@ -102,8 +104,11 @@ class RealExpIntegrationTests(unittest.TestCase):
             self.assertEqual(plan["manifest_add"], [])
             self.assertEqual(plan["index_missing"], [])
             self.assertTrue(report["eval"]["summary"]["passed"])
+            self.assertFalse(any("catalog_hash mismatch" in w for w in report["warnings"]))
             dry = adapter.build(apply=False)
             self.assertFalse(dry["applied"])
+            self.assertEqual(dry["catalog_hash"], config["expected_catalog_hash"])
+            self.assertEqual(dry["expected_catalog_hash"], config["expected_catalog_hash"])
             self.assertFalse((tmp / "registry.json").exists())
 
 

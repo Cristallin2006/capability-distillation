@@ -14,6 +14,26 @@ Capabilities decay: libraries change, mitigations are enforced, build layouts dr
 
 `last_reviewed` records the last substantive review, not every copy edit. `recheck_when` lists concrete triggers (target library/build change, new host version, changed ABI/mitigation, retrieval collisions). `owner` is optional but useful for larger libraries.
 
+Optional `review_after: YYYY-MM-DD` sets an explicit next review date; `cdistill lint` warns when it is past (and when an active card's `last_reviewed` exceeds `policy.review_interval_days`, default 180). `superseded_by` names the replacement card; `lifecycle_note` records why the status changed.
+
+### CLI lifecycle operations
+
+```sh
+# staged authoring: new cards start as draft; drafts are not delivered/evaluated
+python3 scripts/cdistill.py new --config <cfg> --type method --id <id> --title "..."
+python3 scripts/cdistill.py status --config <cfg> --id <id> --set active --apply
+python3 scripts/cdistill.py status --config <cfg> --id <id> --set needs_recheck --reason "..." --apply
+python3 scripts/cdistill.py status --config <cfg> --id <id> --set superseded --replacement <new-id> --reason "..." --apply
+python3 scripts/cdistill.py status --config <cfg> --id <id> --set retired --reason "..." --apply
+# legacy cards: create draft sidecar starters, then review/activate one by one
+python3 scripts/cdistill.py migrate --config <cfg> --id <legacy-id> --apply
+```
+
+- Activation validates the card (required fields, privacy, links); incomplete cards fail activation.
+- `needs_recheck`/`superseded`/`retired` require `--reason`; `--replacement` validates the replacement exists.
+- Only `active` cards are delivered/evaluated. Eval expectations referring to deactivated cards fail intentionally until updated or reactivated.
+- Legacy cards remain legacy until a sidecar/front matter is written; `migrate` never activates or publishes a card.
+
 ## 2. Recheck triggers
 
 - runtime/library/build version or configuration changes (e.g., glibc version, parser runtime, mitigations enforced);

@@ -34,7 +34,8 @@ LIST_FIELDS = (
 )
 STRING_FIELDS = (
     "id", "type", "title", "maturity", "evidence_level", "status",
-    "last_reviewed", "owner", "skill", "reference", "file",
+    "last_reviewed", "owner", "skill", "reference", "file", "review_after",
+    "superseded_by", "lifecycle_note", "summary",
 )
 
 PRIVACY_RULES: list[tuple[str, str, str]] = [
@@ -61,6 +62,8 @@ class Card:
     reference: str | None = None
     errors: list[str] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
+    meta_path: Path | None = None
+    meta_kind: str | None = None
 
     @property
     def id(self) -> str:
@@ -105,6 +108,8 @@ class Card:
             data["reference"] = self.reference
         data["bytes"] = len(self.body.encode("utf-8"))
         data["sha256"] = self.sha256()
+        if self.meta_kind:
+            data["metadata_source"] = self.meta_kind
         if include_body:
             data["body"] = self.body
         return data
@@ -175,8 +180,11 @@ def make_card(
     meta: dict[str, Any] | None = None
     body = text
     legacy = False
+    meta_path: Path | None = None
+    meta_kind: str | None = None
     if sidecar_meta is not None:
         meta = dict(sidecar_meta)
+        sidecar_path = meta.pop("_sidecar_path", None)
         meta.pop("file", None)
         if meta.get("schema") == CARD_SCHEMA:
             try:
@@ -187,6 +195,9 @@ def make_card(
                 pass
         else:
             meta = None
+        if meta is not None:
+            meta_kind = "sidecar"
+            meta_path = Path(sidecar_path) if sidecar_path else None
     if meta is None:
         try:
             fm, stripped = yaml_subset.load_frontmatter(text)
@@ -195,6 +206,8 @@ def make_card(
         if fm and fm.get("schema") == CARD_SCHEMA:
             meta = fm
             body = stripped
+            meta_kind = "frontmatter"
+            meta_path = path
     if meta is None:
         meta = default_meta(path, inferred)
         legacy = True
@@ -207,7 +220,11 @@ def make_card(
                 meta[key] = [value]
         if meta.get("schema") != CARD_SCHEMA:
             meta["schema"] = CARD_SCHEMA
-    return Card(metadata=meta, body=body.lstrip("\n"), path=path, relpath=relpath, legacy=legacy)
+    return Card(metadata=meta, body=body.lstrip("\n"), path=path, relpath=relpath, legacy=legacy, meta_path=meta_path, meta_kind=meta_kind)
+
+
+def is_active(card: Card) -> bool:
+    return card.metadata.get("status") == "active"
 
 
 def _as_list(value: Any) -> list[Any] | None:
@@ -263,10 +280,17 @@ def privacy_errors(card: Card, policy: dict[str, Any]) -> tuple[list[str], list[
     return errors, warnings
 
 
-def validate_card(card: Card, policy: dict[str, Any], strict: bool = False, check_links: bool = True) -> tuple[list[str], list[str]]:
+def validate_card(
+    card: Card,
+    policy: dict[str, Any],
+    strict: bool = False,
+    check_links: bool = True,
+    today: date | None = None,
+) -> tuple[list[str], list[str]]:
     errors: list[str] = []
     warnings: list[str] = []
     meta = card.metadata
+    today = today or date.today()
     if card.legacy:
         if strict:
             errors.append("legacy card lacks capdist metadata (front matter or sidecar)")
@@ -316,6 +340,17 @@ def validate_card(card: Card, policy: dict[str, Any], strict: bool = False, chec
             date.fromisoformat(meta["last_reviewed"])
         except ValueError:
             errors.append("last_reviewed is not a valid date")
+    review_after = meta.get("review_after")
+    if review_after is not None:
+        if not isinstance(review_after, str) or not DATE_RE.match(review_after):
+            errors.append("review_after must be YYYY-MM-DD")
+        else:
+            try:
+                parsed_after = date.fromisoformat(review_after)
+                if parsed_after < today:
+                    warnings.append(f"review overdue: review_after={review_after} is before {today.isoformat()}")
+            except ValueError:
+                errors.append("review_after is not a valid date")
     for key in ("signals", "anti_signals", "aliases", "preconditions", "verification", "failure_boundaries", "counterexamples", "related", "source_refs", "recheck_when", "tags"):
         value = meta.get(key, [])
         if value and not all(isinstance(v, str) and v.strip() for v in value):
@@ -354,6 +389,36 @@ def validate_card(card: Card, policy: dict[str, Any], strict: bool = False, chec
     warnings.extend(p_warnings)
     if check_links:
         errors.extend(validate_links(card.body, card.path))
+    status = meta.get("status")
+    # Draft cards may be intentionally incomplete while being authored. Keep
+    # structural/privacy/link errors, but make content-completeness findings
+    # warnings until activation. `--strict` still escalates warnings to errors.
+    if status == "draft":
+        downgrade_prefixes = (
+            "method requires", "method body needs", "reference requires",
+            "checklist requires", "anti-pattern requires",
+            "injectable card requires", "empty card body",
+        )
+        kept: list[str] = []
+        for err in errors:
+            if err.startswith(downgrade_prefixes):
+                warnings.append("draft: " + err)
+            else:
+                kept.append(err)
+        errors = kept
+        warnings.append("status is draft; not delivered until reviewed/activated")
+    elif status == "needs_recheck":
+        warnings.append("status is needs_recheck; excluded from delivery/eval until revalidated")
+    elif status in ("superseded", "retired"):
+        warnings.append(f"status is {status}; excluded from delivery/eval")
+    if status == "active":
+        interval = int(policy.get("review_interval_days", 180))
+        try:
+            last = date.fromisoformat(str(meta.get("last_reviewed", "")))
+            if (today - last).days > interval:
+                warnings.append(f"review interval exceeded: last_reviewed={last.isoformat()} older than {interval} days")
+        except ValueError:
+            pass
     if strict:
         errors.extend(f"warning-as-error: {w}" for w in warnings)
         warnings = []

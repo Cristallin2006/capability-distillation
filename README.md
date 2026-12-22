@@ -25,12 +25,16 @@ python3 scripts/cdistill.py review  --config examples/plain-skill/target/.capdis
 python3 scripts/cdistill.py init --root /path/to/skill --profile plain-skill
 python3 scripts/cdistill.py new --config /path/to/skill/.capdist/adapter.yaml \
   --type method --id my-card --title "My card"
+python3 scripts/cdistill.py status --config /path/to/skill/.capdist/adapter.yaml \
+  --id my-card --set active --apply
+python3 scripts/cdistill.py migrate --config <adapter.yaml> --id <legacy-id> --apply
+python3 scripts/cdistill.py install --scope user --apply
 
 # ctf-exp fixture and real-library read-only adaptation
 python3 scripts/cdistill.py lint --config examples/ctf-exp/adapter.yaml
 ```
 
-`lint` exits non-zero on errors; `build`/`new`/`init` require explicit `--apply` where mutation is intended (`init` writes config unless `--dry-run`).
+`lint` exits non-zero on errors; `build`/`new`/`migrate`/`status`/`install` default to dry-run and require `--apply`; `init` writes config unless `--dry-run`. Only `status: active` cards are delivered/evaluated; drafts, `needs_recheck`, `superseded` and `retired` are excluded. `build --apply --run-commands` runs configured target build/tests commands after apply.
 
 ## Repo layout
 
@@ -83,8 +87,8 @@ recheck_when: [...]
 
 | Profile | Target | Implemented behavior |
 |---|---|---|
-| `plain-skill` | `<skill>/SKILL.md` + `references/` | card load (front matter/sidecar/legacy), SKILL.md + link/privacy/eval lint, registry build, eval, new card |
-| `ctf-exp` | DSH-CTF-Mode-Exp-like layout | method-index loading, external sidecar metadata, catalog/manifest reconciliation (dry-run/apply), legacy handling, alias/index checks, eval; target build/tests remain target-owned |
+| `plain-skill` | `<skill>/SKILL.md` + `references/` | card load (front matter/sidecar/legacy), SKILL.md + link/privacy/lifecycle/eval lint, registry build, eval, new/status/migrate |
+| `ctf-exp` | DSH-CTF-Mode-Exp-like layout | method-index loading, external sidecar metadata, catalog/manifest reconciliation (dry-run/apply), legacy handling, alias/index checks, catalog_hash freshness check, lifecycle/migrate, eval; target build/tests remain target-owned (or `--run-commands`) |
 
 Details: [references/adapters.md](references/adapters.md). A read-only integration check against a local DSH-CTF-Mode-Exp copy can attach one sidecar metadata file to an existing card: the adapter loads the method index (252 methods), validates the canonical card, reports legacy count, reconciles catalog/manifest (no drift), and runs eval without modifying the target unless `--apply` is given.
 
@@ -105,11 +109,13 @@ Other agent runtimes can read `SKILL.md` + `references/` directly; the CLI is pl
 python3 -m unittest discover -s tests -v
 ```
 
-CI runs the same suite on Python 3.10/3.12. The real-exp adapter integration test is opt-in (`CAPDIST_REAL_EXP=/root/src/DSH-CTF-Mode-Exp python3 -m unittest tests.test_real_exp -v`).
+CI runs the same suite on Python 3.10/3.12. The real-exp adapter integration test is opt-in (`CAPDIST_REAL_EXP=/path/to/DSH-CTF-Mode-Exp python3 -m unittest tests.test_real_exp -v`).
+
+Lifecycle coverage includes: draft tolerance vs activation validation, active-only eval/delivery, `review_after`/review-interval warnings, `status` transitions, `migrate` draft sidecars for legacy cards, install/force conflict handling, target `--run-commands` success/failure, and catalog_hash match/mismatch.
 
 ## Scope and limits
 
-- This is an MVP: card/registry/eval contracts and both adapters are implemented; full lifecycle telemetry, live DSH `method_lookup` validation and target-specific alias/test code generation remain adapter/target responsibilities (reported as post-apply actions).
+- Implemented: card/registry/eval contracts, both adapters, draft/active lifecycle, migration starters, status transitions, install helper, catalog hash freshness checks and target command runner. Remaining: full automatic target alias/test-count generation, lifecycle telemetry, live DSH `method_lookup`/`skill_delivery` validation, and optional DSH bundle packaging (target build/tests and host refresh are reported as post-apply actions).
 - The CLI's lexical scorer is deterministic and portable, not a replacement for a production retriever; eval contract is designed to be reused with other scorers.
 - Legacy cards are loaded with inferred metadata and reported; they are not silently treated as reviewed under this standard.
 - No real writeups, flags, session exports or private incident data are included in this repository.

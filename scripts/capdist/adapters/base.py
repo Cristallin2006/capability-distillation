@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import shutil
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -107,6 +108,8 @@ def load_sidecar_index(config: AdapterConfig) -> tuple[dict[str, dict[str, Any]]
         if not isinstance(meta, dict):
             warnings.append(f"sidecar {path.name} must be a mapping")
             continue
+        meta = dict(meta)
+        meta["_sidecar_path"] = str(path)
         file_value = meta.get("file")
         if isinstance(file_value, str) and file_value and "{" not in file_value:
             rel = Path(file_value)
@@ -189,3 +192,45 @@ def check_skill_entry(path: Path, policy: dict[str, Any]) -> tuple[list[str], li
     errors.extend(model.validate_links(body, path))
     info["bytes"] = len(body.encode("utf-8"))
     return errors, warnings, info
+
+
+def find_card(cards: list[model.Card], identifier: str) -> model.Card | None:
+    """Match a canonical/target/legacy identifier to one card."""
+    for card in cards:
+        candidates = {card.id, card.target_id or "", card.path.stem}
+        if identifier in candidates:
+            return card
+        if "/" not in identifier and card.target_id and card.target_id.split("/")[-1] == identifier:
+            return card
+    return None
+
+
+def write_card_metadata(card: model.Card, meta: dict[str, Any], root: Path, apply: bool = False) -> dict[str, Any]:
+    """Persist updated metadata for an existing canonical card (dry-run by default)."""
+    if card.meta_kind == "sidecar":
+        path = card.meta_path or (root / ".capdist/cards" / f"{meta['id']}.yaml")
+        text = model.render_sidecar(meta, card.relpath)
+    elif card.meta_kind == "frontmatter":
+        path = card.path
+        text = model.render_card(meta, card.body)
+    else:
+        raise ConfigError(f"card {card.id} has no capdist metadata to update; run 'cdistill migrate' first")
+    if apply:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+    return {"path": str(path), "action": "write" if apply else "dry-run", "bytes": len(text.encode("utf-8"))}
+
+
+def copy_or_link(repo_root: Path, dest: Path) -> str:
+    """Install the skill directory as a symlink, falling back to a copy."""
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        dest.symlink_to(repo_root, target_is_directory=True)
+        return "symlink"
+    except OSError:
+        shutil.copytree(
+            repo_root,
+            dest,
+            ignore=shutil.ignore_patterns(".git", "__pycache__", "*.pyc", ".pytest_cache"),
+        )
+        return "copy"

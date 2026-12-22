@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+import hashlib
 from pathlib import Path
 from typing import Any
 
@@ -32,6 +33,12 @@ class CtfExpAdapter:
         self.registry_path = config.resolve(config.section("outputs").get("registry"), default=".capdist/registry.json")
         self.commands: dict[str, Any] = config.section("commands")
         self.scan_legacy = bool(config.get("scan_legacy", False))
+        self.expected_catalog_hash = config.get("expected_catalog_hash")
+
+    def catalog_hash(self) -> str | None:
+        if not self.method_index_path or not self.method_index_path.is_file():
+            return None
+        return hashlib.sha256(self.method_index_path.read_bytes()).hexdigest()
 
     def _load_json_or(self, path: Path | None, default: Any) -> Any:
         if not path or not path.is_file():
@@ -54,6 +61,7 @@ class CtfExpAdapter:
             "catalog_cards": catalog_cards,
             "catalog_by_id": catalog_by_id,
             "manifest": manifest if isinstance(manifest, list) else [],
+            "catalog_hash": self.catalog_hash(),
         }
 
     def _derive_target_id(self, path: Path) -> tuple[str, str, str] | None:
@@ -202,7 +210,20 @@ class CtfExpAdapter:
     def _target_checks(self, cards: list[model.Card], state: dict[str, Any]) -> tuple[list[str], list[str], dict[str, Any]]:
         errors: list[str] = []
         warnings: list[str] = list(self.sidecar_warnings)
-        plan: dict[str, Any] = {"catalog_add": [], "catalog_update": [], "manifest_add": [], "aliases_missing": [], "index_missing": list(getattr(self, "index_missing", []))}
+        active_ids = {c.target_id for c in cards if not c.legacy and c.metadata.get("status") == "active" and c.target_id}
+        plan: dict[str, Any] = {
+            "catalog_add": [], "catalog_update": [], "manifest_add": [],
+            "aliases_missing": [], "index_missing": [tid for tid in getattr(self, "index_missing", []) if tid in active_ids],
+            "non_active": [], "catalog_hash": state.get("catalog_hash"),
+            "expected_catalog_hash": self.expected_catalog_hash,
+        }
+        if self.expected_catalog_hash and state.get("catalog_hash") != self.expected_catalog_hash:
+            msg = (
+                "catalog_hash mismatch: host/expected "
+                f"{self.expected_catalog_hash[:16]}... vs current method-index {str(state.get('catalog_hash'))[:16]}...; "
+                "rebuild target library and refresh/restart the host before relying on live retrieval"
+            )
+            warnings.append(msg)
         canon = [c for c in cards if not c.legacy]
         method_by_id = state["method_by_id"]
         catalog_by_id = state["catalog_by_id"]
@@ -213,6 +234,15 @@ class CtfExpAdapter:
             card.skill = skill
             card.reference = reference
             existing = self._find_catalog_entry(card, skill, reference, target_id, state["catalog_cards"])
+            card_status = card.metadata.get("status")
+            card_path = f"skills/{skill}/{reference}"
+            if card_status != "active":
+                plan["non_active"].append({"id": target_id, "status": card_status})
+                if existing is not None or card_path in manifest:
+                    warnings.append(f"{card_status} card {target_id} is still present in target catalog/manifest; remove or reactivate explicitly")
+                if card_status == "draft":
+                    warnings.append(f"draft card {target_id} is not delivered to catalog/manifest")
+                continue
             entry = self._catalog_entry(card, id_value=existing.get("id") if existing else card.id)
             if existing is None and entry.get("id"):
                 plan["catalog_add"].append(entry)
@@ -222,7 +252,6 @@ class CtfExpAdapter:
                 if changed:
                     plan["catalog_update"].append(entry)
                     warnings.append(f"card {target_id} catalog metadata differs; build --apply will update fields")
-            card_path = f"skills/{skill}/{reference}"
             if card_path not in manifest:
                 plan["manifest_add"].append(card_path)
                 warnings.append(f"card {card_path} missing from install manifest; build --apply will add")
@@ -297,6 +326,10 @@ class CtfExpAdapter:
                 "cards": len(cards),
                 "canonical": sum(1 for c in cards if not c.legacy),
                 "legacy": sum(1 for c in cards if c.legacy),
+                "active": sum(1 for c in cards if c.metadata.get("status") == "active"),
+                "draft": sum(1 for c in cards if c.metadata.get("status") == "draft"),
+                "needs_recheck": sum(1 for c in cards if c.metadata.get("status") == "needs_recheck"),
+                "superseded_or_retired": sum(1 for c in cards if c.metadata.get("status") in ("superseded", "retired")),
                 "catalog": len(state["catalog_cards"]),
                 "manifest": len(state["manifest"]),
                 "errors": len(errors),
@@ -321,6 +354,9 @@ class CtfExpAdapter:
                 "method_count": len(state["methods"]),
                 "catalog_count": len(state["catalog_cards"]),
                 "legacy_count": self.legacy_count,
+                "catalog_hash": state.get("catalog_hash"),
+                "expected_catalog_hash": self.expected_catalog_hash,
+                "expected_catalog_hash_match": (self.expected_catalog_hash == state.get("catalog_hash")) if self.expected_catalog_hash else None,
             },
             "generated_by": "cdistill build",
         })
@@ -358,6 +394,10 @@ class CtfExpAdapter:
         if plan["manifest_add"]:
             outputs.append({"path": str(self.manifest_path), "action": "add-manifest-paths", "add": len(plan["manifest_add"])})
         post_actions: list[str] = []
+        if self.expected_catalog_hash and self.expected_catalog_hash != state.get("catalog_hash"):
+            post_actions.append("host catalog hash differs from expected; rebuild target library and refresh/restart the host")
+        if plan.get("non_active"):
+            post_actions.append("review non-active cards still present in target catalog/manifest and remove them explicitly if needed")
         if plan["index_missing"] or plan["aliases_missing"] or plan["catalog_add"] or plan["catalog_update"] or plan["manifest_add"]:
             build_cmd = self.commands.get("build")
             if build_cmd:
@@ -376,6 +416,8 @@ class CtfExpAdapter:
             "plan": plan,
             "post_apply_actions": post_actions,
             "registry": registry_data,
+            "catalog_hash": state.get("catalog_hash"),
+            "expected_catalog_hash": self.expected_catalog_hash,
         }
         if apply:
             if self.registry_path:

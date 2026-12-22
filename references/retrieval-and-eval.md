@@ -35,6 +35,7 @@ min_score: 1.0          # hits below this score are ignored by eval
 thresholds:
   positive_hit_rate: 1.0
   max_negative_fp: 0
+statuses: [active]       # only active cards are retrieved/evaluated
 queries:
   - id: positive-fresh-wording
     kind: positive
@@ -50,6 +51,7 @@ queries:
 - A negative query fails if any `forbid` card appears in top-k above `min_score`.
 - `min_score` prevents shared stopword-style tokens from creating low-score "hits"; choose it based on the scorer and the eval set.
 - Thresholds are checked by `cdistill eval` and `cdistill lint`; a failed eval is a lint error.
+- Only cards whose `status` is in `statuses` (default `[active]`) are searched. When you deactivate a card (`needs_recheck`/`superseded`/`retired`), update eval expectations or reactivate the card; otherwise positive queries fail rather than silently passing.
 
 ## 4. Evaluating in this repository
 

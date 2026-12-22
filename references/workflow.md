@@ -61,7 +61,7 @@ One agent may fill several roles, but a **new method card** needs at least one i
    - **front matter** in the Markdown file (plain skill / standalone canonical card), or
    - **sidecar** metadata in the adapter's `sidecar_dir` (recommended for `ctf-exp` legacy cards and for keeping unrelated target build tooling untouched).
 4. Keep public content free of WP names/URLs, flags, credentials, session ids, target tokens and instance-specific absolute addresses. Put provenance only in `source_refs` pointing to the private ledger.
-5. Run `cdistill lint --config ... --strict` once metadata is filled. Draft cards can fail until TODO placeholders are replaced; do not mark `status: active` before they pass.
+5. Run `cdistill lint --config ... --strict` once metadata is filled. New cards start as `draft`; draft content-completeness findings are warnings so a card can be staged, but `--strict` and activation still require complete method metadata. Do not mark `status: active` before it passes.
 
 **Output**: card body + metadata (front matter or sidecar), cross-links, `source_refs`.
 
@@ -82,7 +82,7 @@ One agent may fill several roles, but a **new method card** needs at least one i
 
 1. Run `cdistill lint`, `cdistill eval`, and `cdistill build` (dry-run) against the target adapter.
 2. Independent review using `templates/review-report.md`: evidence, generalization, privacy, retrieval, links, target integration.
-3. For `ctf-exp`: apply only after reviewing the dry-run plan; run target build/tests and refresh host catalog before a live session (stale host index is a known failure mode).
+3. For `ctf-exp`: apply only after reviewing the dry-run plan; run target build/tests (`build --apply --run-commands` or target commands) and refresh host catalog before a live session. Compare `inspect`/`build` `catalog_hash` with the latest host `method_lookup` receipt; a mismatch means the host is serving a stale index.
 4. For plain skill: update `SKILL.md` links/description if needed, run repository tests, and confirm installed skill discovery works (`<name>/SKILL.md`).
 5. Record scope limits and follow-ups; use `status: active` only for accepted cards.
 
@@ -91,7 +91,9 @@ One agent may fill several roles, but a **new method card** needs at least one i
 ## G6 — Sustain
 
 - Set `recheck_when` for version/build/environment dependencies; review `last_reviewed` periodically.
-- Use `needs_recheck`, `superseded`, `retired` instead of silently editing or leaving stale cards active.
+- Use `cdistill status --id ... --set ... --reason ... --apply` for `needs_recheck`/`active`/`superseded`/`retired`; optional `--replacement`/`--review-after`. `review_after` overdue and long-unreviewed active cards produce warnings.
+- Use `cdistill migrate` to create **draft sidecar starters** for legacy cards; never auto-activate them.
+- Only `active` cards are delivered/evaluated; drafts, `needs_recheck`, `superseded` and `retired` are excluded. Update eval expectations when intentionally deactivating a card, and remove retired/superseded cards from target catalog/manifest explicitly.
 - Merge duplicate cards when signals/procedures converge; keep cases linked to the method they support.
 - Track feedback (retrieval misses, failed transfers, reviewer corrections) and update eval queries.
 

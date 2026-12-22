@@ -3,37 +3,131 @@
   "$id": "https://example.invalid/capdist/adapter.schema.json",
   "title": "capdist.adapter/v1",
   "type": "object",
-  "required": ["schema", "profile", "root"],
+  "required": [
+    "schema",
+    "profile",
+    "root"
+  ],
   "properties": {
-    "schema": {"const": "capdist.adapter/v1"},
-    "profile": {"enum": ["plain-skill", "ctf-exp"]},
-    "root": {"type": "string"},
-    "cards_dirs": {"type": "array", "items": {"type": "string"}},
-    "cards_dir": {"type": "string"},
-    "cards": {"type": "string"},
-    "skill_entry": {"type": "string"},
-    "skill": {"type": "string"},
-    "index": {"type": "string"},
-    "sidecar_dir": {"type": "string"},
-    "metadata_format": {"enum": ["frontmatter", "sidecar"]},
-    "eval": {"type": "string"},
-    "private_ledger": {"type": "string"},
-    "method_index": {"type": "string"},
-    "catalog": {"type": "string"},
-    "manifest": {"type": "string"},
-    "outputs": {"type": "object", "properties": {"registry": {"type": "string"}}},
-    "commands": {"type": "object", "additionalProperties": {"oneOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}]}},
+    "schema": {
+      "const": "capdist.adapter/v1"
+    },
+    "profile": {
+      "enum": [
+        "plain-skill",
+        "ctf-exp"
+      ]
+    },
+    "root": {
+      "type": "string"
+    },
+    "cards_dirs": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "cards_dir": {
+      "type": "string"
+    },
+    "cards": {
+      "type": "string"
+    },
+    "skill_entry": {
+      "type": "string"
+    },
+    "skill": {
+      "type": "string"
+    },
+    "index": {
+      "type": "string"
+    },
+    "sidecar_dir": {
+      "type": "string"
+    },
+    "metadata_format": {
+      "enum": [
+        "frontmatter",
+        "sidecar"
+      ]
+    },
+    "eval": {
+      "type": "string"
+    },
+    "private_ledger": {
+      "type": "string"
+    },
+    "method_index": {
+      "type": "string"
+    },
+    "catalog": {
+      "type": "string"
+    },
+    "manifest": {
+      "type": "string"
+    },
+    "outputs": {
+      "type": "object",
+      "properties": {
+        "registry": {
+          "type": "string"
+        }
+      }
+    },
+    "commands": {
+      "type": "object",
+      "additionalProperties": {
+        "oneOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
     "policy": {
       "type": "object",
       "properties": {
-        "max_injectable_bytes": {"type": "integer", "minimum": 1},
-        "skill_description_max_chars": {"type": "integer", "minimum": 1},
-        "allow_case_private": {"type": "boolean"},
-        "allow_privacy_labels": {"type": "array", "items": {"type": "string"}},
-        "extra_forbidden_patterns": {"type": "array", "items": {"type": "string"}}
+        "max_injectable_bytes": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "skill_description_max_chars": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "allow_case_private": {
+          "type": "boolean"
+        },
+        "allow_privacy_labels": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "extra_forbidden_patterns": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "review_interval_days": {
+          "type": "integer",
+          "minimum": 1
+        }
       }
     },
-    "scan_legacy": {"type": "boolean"}
+    "scan_legacy": {
+      "type": "boolean"
+    },
+    "expected_catalog_hash": {
+      "type": "string"
+    }
   },
   "additionalProperties": true
 }

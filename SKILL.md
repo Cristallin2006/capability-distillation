@@ -37,6 +37,7 @@ For **ctf-exp**: also reconcile canonical cards with target catalog/manifest/met
 ## 3. Core discipline
 
 - **Case vs capability**: one-off events stay L1 cases (private/non-injectable). A method card (L2/L3) states which observable signals trigger it, preconditions, a mechanism-level procedure, how to verify, when it fails, and a counterexample.
+- **Delivery states**: only `status: active` cards are delivered/evaluated. `draft` is for staged authoring; `needs_recheck`/`superseded`/`retired` are excluded until reactivated. Legacy cards can be migrated with draft sidecar starters and activated one at a time.
 - **Evidence and scope**: label `verified-local`, `target-verified`, `host-only`, `version-bound`, `untested`; local success is not remote acceptance; local root is not privilege escalation.
 - **Generalization tests**: strip test, transfer test, falsification test, retrieval test, economy test, freshness test. If it only works for one instance, keep it as a case.
 - **Privacy**: no flag/WP URL/challenge name/token/credential/instance-specific address in public cards. Provenance lives in a private source ledger referenced by `source_refs`.
@@ -51,9 +52,18 @@ python3 scripts/cdistill.py inspect --config <adapter.yaml>
 python3 scripts/cdistill.py lint    --config <adapter.yaml>
 python3 scripts/cdistill.py eval    --config <adapter.yaml>
 python3 scripts/cdistill.py build   --config <adapter.yaml> --apply
+python3 scripts/cdistill.py build   --config <adapter.yaml> --apply --run-commands
 python3 scripts/cdistill.py review  --config <adapter.yaml> --out review.md
 python3 scripts/cdistill.py new --config <adapter.yaml> --type method --id <kebab-id> --title "..."
+python3 scripts/cdistill.py migrate --config <adapter.yaml> --id <legacy-id> --apply
+python3 scripts/cdistill.py status  --config <adapter.yaml> --id <id> --set needs_recheck --reason "..." --apply
+python3 scripts/cdistill.py install --scope user --apply
 ```
+
+- `migrate` creates **draft** metadata starters for legacy cards (never auto-activates).
+- `status` changes lifecycle state; activation validates the card; `needs_recheck`/`superseded`/`retired` require `--reason`.
+- `build --run-commands` executes configured target `build`/`tests` commands only after `--apply` (dry-run only prints them).
+- `install` links/copies this repo into a DSH skills root (`capability-distillation`); dry-run unless `--apply`.
 
 Read only what the current gate needs:
 
@@ -74,6 +84,7 @@ Schemas: `schemas/card.schema.json`, `adapter.schema.json`, `eval.schema.json`, 
 ## 5. Installation
 
 - **DSH**: clone/symlink this repository as `<skills-root>/capability-distillation/` (user `~/.dsh/skills`, project `.dsh/skills`, or a configured `customSkillDirs`); DSH local discovery accepts directory packages `<name>/SKILL.md` and does not recurse into nested `**/SKILL.md`.
+- Or run `python3 scripts/cdistill.py install --scope user --apply` (add `--skills-root`/`--scope project` as needed).
 - **Other agents**: use `SKILL.md` + `references/` directly; the CLI and cards are plain Markdown/YAML/JSON.
 - **Plain skill target**: run `cdistill init --root <target> --profile plain-skill`; add/edit cards and `.capdist/evals.yaml`.
 - **ctf-exp target**: keep the method library as the source of truth; add canonical metadata sidecars in a private/adapter sidecar dir, then `lint`, `build --apply` (dry-run first), and run the target repository's own build/tests. Do not maintain two card libraries.

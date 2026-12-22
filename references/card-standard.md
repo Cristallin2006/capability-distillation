@@ -34,6 +34,9 @@ related: [other-card-id]
 source_refs: [src-private-id]
 status: active               # draft | active | needs_recheck | superseded | retired
 last_reviewed: 2026-12-22
+review_after: 2027-06-22     # optional next review date
+superseded_by: replacement-id  # when status=superseded
+lifecycle_note: ...          # optional reason for status change
 recheck_when: [...]
 owner: optional-owner
 tags: [...]                  # optional target-specific tags
@@ -53,6 +56,9 @@ reference: references/x.md   # target-relative reference path (ctf-exp)
 | `anti_signals` | Cues that the card does not apply; required for injectable cards (lint warns if absent). |
 | `source_refs` | Ids in the private source ledger. `method` requires at least one; do not inline private paths, WP titles or flags. |
 | `status` / `last_reviewed` / `recheck_when` | Lifecycle fields; see `lifecycle.md`. |
+| `review_after` / `superseded_by` / `lifecycle_note` | Optional lifecycle metadata; use `cdistill status` to update consistently. |
+
+Only cards with `status: active` are delivered and included in retrieval eval (legacy cards infer `active`). `draft` content-completeness errors are downgraded to warnings so starters can be staged; structural, privacy and link errors still fail. `--strict` escalates all warnings. Activate only after the card passes as active (the `status` CLI enforces this); `needs_recheck`/`superseded`/`retired` are excluded from delivery.
 
 ## Required fields by type
 

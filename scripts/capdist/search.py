@@ -150,6 +150,10 @@ def load_eval_file(path) -> dict[str, Any]:
 def run_eval(cards: list[Card], eval_data: dict[str, Any]) -> dict[str, Any]:
     default_top_k = int(eval_data.get("top_k", 3))
     default_min_score = float(eval_data.get("min_score", 1.0))
+    statuses = eval_data.get("statuses", ["active"])
+    if not isinstance(statuses, list):
+        statuses = ["active"]
+    eligible = [c for c in cards if c.metadata.get("status") in statuses]
     thresholds = eval_data.get("thresholds") or {}
     min_positive = float(thresholds.get("positive_hit_rate", 1.0))
     max_negative_fp = int(thresholds.get("max_negative_fp", 0))
@@ -169,7 +173,7 @@ def run_eval(cards: list[Card], eval_data: dict[str, Any]) -> dict[str, Any]:
     for item in eval_data.get("queries", []):
         kind = item.get("kind", "positive")
         top_k = int(item.get("top_k", default_top_k))
-        hits = search(cards, str(item["query"]), top_k=top_k, min_score=float(item.get("min_score", default_min_score)))
+        hits = search(eligible, str(item["query"]), top_k=top_k, min_score=float(item.get("min_score", default_min_score)))
         pairs = [(hit.card.id, hit.card.target_id) for hit in hits]
         if kind == "positive":
             pos_total += 1
@@ -201,6 +205,8 @@ def run_eval(cards: list[Card], eval_data: dict[str, Any]) -> dict[str, Any]:
     return {
         "schema": "capdist.eval.report/v1",
         "cards": len(cards),
+        "eligible_cards": len(eligible),
+        "statuses": statuses,
         "summary": {
             "positive_total": pos_total,
             "positive_hits": pos_hit,

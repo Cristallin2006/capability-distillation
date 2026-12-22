@@ -87,7 +87,7 @@ class PlainSkillAdapter:
         warnings.extend(skill_warnings)
         if skill_path_exists := self.skill_path.is_file():
             linked = self.skill_path.read_text(encoding="utf-8", errors="ignore")
-            unlinked = [c.relpath for c in cards if not c.legacy and c.relpath.split("/")[-1] not in linked]
+            unlinked = [c.relpath for c in cards if not c.legacy and c.metadata.get("status") == "active" and c.relpath.split("/")[-1] not in linked]
             if unlinked:
                 warnings.append(f"cards not linked from SKILL.md: {unlinked[:8]}")
         eval_report = self._eval_for_cards(cards) if include_eval else None
@@ -99,7 +99,16 @@ class PlainSkillAdapter:
             "ok": not errors,
             "profile": self.profile,
             "root": str(self.root),
-            "counts": {"cards": len(cards), "legacy": sum(1 for c in cards if c.legacy), "errors": len(errors), "warnings": len(warnings)},
+            "counts": {
+                "cards": len(cards),
+                "legacy": sum(1 for c in cards if c.legacy),
+                "active": sum(1 for c in cards if c.metadata.get("status") == "active"),
+                "draft": sum(1 for c in cards if c.metadata.get("status") == "draft"),
+                "needs_recheck": sum(1 for c in cards if c.metadata.get("status") == "needs_recheck"),
+                "superseded_or_retired": sum(1 for c in cards if c.metadata.get("status") in ("superseded", "retired")),
+                "errors": len(errors),
+                "warnings": len(warnings),
+            },
             "errors": errors,
             "warnings": warnings,
             "skill": skill_info if skill_path_exists else skill_info,
