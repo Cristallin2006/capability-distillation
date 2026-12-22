@@ -109,7 +109,7 @@ Before assigning method cards in `skill_plan`/followup, estimate the host materi
 python3 scripts/cdistill.py bundle --config <adapter.yaml> --skill <skill> --refs references/a.md,references/b.md
 ```
 
-The estimate includes `SKILL.md`, `skill-materials.json` `required_references`, selected references, and conservative render/wrapper overhead; default limit is 65536 bytes (host `analysis-orchestration` limit) and at most 8 references. It exits non-zero when over limit. Validate against the host if versions differ; the exact formula is an estimate, not a guarantee.
+The estimate includes `SKILL.md`, `skill-materials.json` `required_references`, selected references, and conservative render/wrapper overhead; default limit is 131072 bytes (128 KiB, aligned with the DSH host `DSH_SKILL_BUNDLE_LIMIT_BYTES`; override with `--limit` or config `bundle_limit_bytes`) and at most 8 references. The CTF main-session total default is 256 KiB (`DSH_CTF_TOTAL_LIMIT_BYTES`), and per-file materials default to 128 KiB (`DSH_SKILL_MATERIAL_FILE_LIMIT_BYTES`); validate against the host if versions differ. It exits non-zero when over limit. The exact formula is an estimate, not a guarantee.
 
 ## 6. DSH installation
 

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.0 — 2026-12-22
+
+- Align `cdistill bundle` default limit with the raised DSH host cap: 64 KiB → 128 KiB (131072 B). The preflight now honors host `DSH_SKILL_BUNDLE_LIMIT_BYTES` when no `--limit`/config override is set; explicit `--limit 65536` still reproduces the old 64 KiB check. A two-card kernel bundle that previously blocked now fits, while the single-card narrow bundle remains valid.
+- Update bundle tests (default limit, old-cap regression, real-checkout two-card acceptance) and docs for the configurable host limits (`DSH_SKILL_BUNDLE_LIMIT_BYTES`, `DSH_CTF_TOTAL_LIMIT_BYTES`, `DSH_SKILL_MATERIAL_FILE_LIMIT_BYTES`).
+
 ## 0.3.1 — 2026-12-22
 
 - Preserve the ctf-exp target knowledge catalog's compact one-card-per-line format during `build --apply` instead of pretty-printing the whole file; avoids a large formatting-only diff on real DSH-CTF-Mode-Exp reconciliation. Unknown catalog shapes fall back to pretty JSON.

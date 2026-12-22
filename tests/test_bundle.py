@@ -26,6 +26,7 @@ class BundleEstimateTests(unittest.TestCase):
         self.assertIn("references/example-object-array-negative-index.md", data["required_references"])
         self.assertEqual([r["path"] for r in data["references"]], ["references/example-object-array-negative-index.md"])
         self.assertEqual(data["estimated_bytes"], data["entry"]["bytes"] + 1024 + 1024 + 128 + data["references"][0]["bytes"])
+        self.assertEqual(data["host_limit_bytes"], 131072)
 
     def test_limit_enforced_and_invalid_ref_rejected(self):
         result = run("bundle", "--config", str(ROOT / "examples/ctf-exp/adapter.yaml"), "--skill", "pwn-exploit", "--limit", "500", "--json")

@@ -111,17 +111,27 @@ class RealExpIntegrationTests(unittest.TestCase):
             self.assertEqual(dry["catalog_hash"], config["expected_catalog_hash"])
             self.assertEqual(dry["expected_catalog_hash"], config["expected_catalog_hash"])
             self.assertFalse((tmp / "registry.json").exists())
-            # Bundle-size preflight matches the real host limit situation:
-            # SKILL.md + core-preconditions + kernel.md + kernel-bypass.md > 64 KiB.
-            bad = subprocess.run(
-                [sys.executable, str(ROOT / "scripts/cdistill.py"), "bundle", "--config", str(cfg_path),
-                 "--skill", "pwn-exploit", "--refs", "references/kernel.md,references/kernel-bypass.md", "--json"],
+            # The old two-card selection exceeded 64 KiB; the raised host default (128 KiB)
+            # now admits it, while an explicit --limit 65536 still reproduces the old refusal.
+            two_refs = ["--skill", "pwn-exploit", "--refs", "references/kernel.md,references/kernel-bypass.md", "--json"]
+            two = subprocess.run(
+                [sys.executable, str(ROOT / "scripts/cdistill.py"), "bundle", "--config", str(cfg_path), *two_refs],
                 capture_output=True, text=True,
             )
-            self.assertEqual(bad.returncode, 1)
-            bad_data = json.loads(bad.stdout)
-            self.assertFalse(bad_data["ok"])
-            self.assertIn("references/core-preconditions.md", bad_data["required_references"])
+            self.assertEqual(two.returncode, 0, two.stderr + two.stdout)
+            two_data = json.loads(two.stdout)
+            self.assertTrue(two_data["ok"])
+            self.assertEqual(two_data["host_limit_bytes"], 131072)
+            self.assertLess(two_data["estimated_bytes"], 131072)
+            self.assertIn("references/core-preconditions.md", two_data["required_references"])
+            old_cap = subprocess.run(
+                [sys.executable, str(ROOT / "scripts/cdistill.py"), "bundle", "--config", str(cfg_path), "--limit", "65536", *two_refs],
+                capture_output=True, text=True,
+            )
+            self.assertEqual(old_cap.returncode, 1)
+            old_data = json.loads(old_cap.stdout)
+            self.assertFalse(old_data["ok"])
+            self.assertEqual(old_data["host_limit_bytes"], 65536)
             good = subprocess.run(
                 [sys.executable, str(ROOT / "scripts/cdistill.py"), "bundle", "--config", str(cfg_path),
                  "--skill", "pwn-exploit", "--refs", "references/kernel-bypass.md", "--json"],

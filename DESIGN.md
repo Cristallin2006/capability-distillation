@@ -275,6 +275,13 @@ CLI 最小集：`cdistill lint`（schema/links/policy/size/dedupe/eval）、`cdi
 - 真实 P006 对账还发现 catalog 更新只追加 tags、不替换/删除旧 tag，导致收紧后的 `modprobe`/`rop`/`kpti`/`direction-flag` 仍留在 catalog；`_target_checks` 与 merge 现在比较并精确替换 `tags`，回归测试验证旧 tag 被移除。
 - 测试：43 项 unittest（新增 anti-signal 检索测试与 catalog 格式/tag 替换测试）+ 真实 exp 集成测试；DSH-CTF-Mode-Exp `tests/run.py` 24 组通过。
 
+## 18. 实现记录（v0.4.0 材料上限）
+
+- 背景：P006 首次 followup 的 73,486 B 两卡包被宿主 64 KiB 上限阻断；用户要求提高。宿主上限实际位于 DSH-CTF-Mode-Exp 的 `analysis-orchestration/materials.mjs`、`ctf-mode/core.mjs`、`reference-policy.mjs`，非 DSH 核心硬编码。
+- 宿主默认调整为：Solver required-skill bundle 128 KiB（`DSH_SKILL_BUNDLE_LIMIT_BYTES`）、CTF 主会话总包 256 KiB（`DSH_CTF_TOTAL_LIMIT_BYTES`，默认 2× specialist）、单文件材料 128 KiB（`DSH_SKILL_MATERIAL_FILE_LIMIT_BYTES`）；非法/非正整数环境变量回退默认。
+- `cdistill bundle` 默认同步 128 KiB 并读取宿主 `DSH_SKILL_BUNDLE_LIMIT_BYTES`；`--limit 65536` 可复现旧拒绝；真实 exp 集成测试验证旧两卡包现在通过、单卡仍通过。
+- 其他 64 KiB 限制（HTTP body、memory child result、observer brief、agent-instructions）是独立安全/上下文预算，未随技能材料上限一起改动。
+
 ## 16. 实现记录（v0.3.1）
 
 - 真实 P006 对账发现 `ctf-exp` 的 catalog 写出会用 pretty JSON 重排整个 `knowledge-catalog.json`（约 1700 行格式 diff）；P005 时由手工/旧流程避免了该问题。改为按目标格式写“每卡一行”的紧凑 JSON，只有新增/更新卡行变化；未知 top-level 形状回退 pretty JSON。新增回归测试，真实目标 diff 从 1747 行降至 4 行（3 张新卡 + 逗号）。

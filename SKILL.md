@@ -65,7 +65,7 @@ python3 scripts/cdistill.py install --scope user --apply
 - `status` changes lifecycle state; activation validates the card; `needs_recheck`/`superseded`/`retired` require `--reason`.
 - `build --run-commands` executes configured target `build`/`tests` commands only after `--apply` (dry-run only prints them).
 - `install` links/copies this repo into a DSH skills root (`capability-distillation`); dry-run unless `--apply`.
-- `bundle` preflights host skill-bundle size before a `skill_plan`/followup: it includes the skill entry, `skill-materials.json` required references and selected references, and flags >64 KiB combinations (the failure mode that blocks Solver launch/refusal).
+- `bundle` preflights host skill-bundle size before a `skill_plan`/followup: it includes the skill entry, `skill-materials.json` required references and selected references, and flags combinations over the host limit (default 128 KiB, aligned with the DSH host `DSH_SKILL_BUNDLE_LIMIT_BYTES`; override with `--limit` or config `bundle_limit_bytes`).
 
 Read only what the current gate needs:
 

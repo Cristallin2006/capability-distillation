@@ -586,7 +586,9 @@ def _normalize_refs(values: list[str]) -> list[str]:
 def cmd_bundle(args) -> int:
     """Estimate host-required skill material bytes before requesting a skill bundle."""
     config, adapter = _adapter_from_args(args)
-    limit = int(args.limit or config.get("bundle_limit_bytes") or 65536)
+    env_raw = os.environ.get("DSH_SKILL_BUNDLE_LIMIT_BYTES", "").strip()
+    env_limit = int(env_raw) if env_raw.isdigit() and int(env_raw) > 0 else 131072
+    limit = int(args.limit or config.get("bundle_limit_bytes") or env_limit)
     if config.profile == "plain-skill":
         skill_dir = config.root
         entry = adapter.skill_path
@@ -764,7 +766,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--skill", help="ctf-exp skill name (e.g. pwn-exploit)")
     p.add_argument("--refs", help="comma-separated references/*.md paths")
     p.add_argument("--reference", action="append", default=[], help="reference path (repeatable)")
-    p.add_argument("--limit", type=int, help="host byte limit (default 65536)")
+    p.add_argument("--limit", type=int, help="host byte limit (default 131072; host DSH_SKILL_BUNDLE_LIMIT_BYTES overrides)")
     p.add_argument("--json", action="store_true")
     p.set_defaults(func=cmd_bundle)
     return parser
