@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "generatedAt": "2026-12-22T00:00:00Z",
+  "scope": "fixture",
+  "skillsRoot": "skills",
+  "methods": [
+    {
+      "id": "pwn-exploit/references/example-object-array-negative-index",
+      "skill": "pwn-exploit",
+      "reference": "references/example-object-array-negative-index.md",
+      "injectable": true,
+      "path": "skills/pwn-exploit/references/example-object-array-negative-index.md",
+      "title": "对象数组越界、有符号计数与负索引栈写",
+      "tags": [
+        "object array overflow embedded struct signed count negative index type directed write",
+        "对象数组 越界 内嵌结构 有符号计数 负索引 类型驱动写 回调帧 原始过滤 引号空白 固定 PLT",
+        "pwn"
+      ],
+      "summary": "固定数组越界、有符号计数负索引与类型驱动写的通用 fixture 卡片。"
+    }
+  ],
+  "caseLibraries": [],
+  "skillEntries": []
+}

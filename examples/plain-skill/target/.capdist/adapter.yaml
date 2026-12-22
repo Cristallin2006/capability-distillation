@@ -1,0 +1,14 @@
+schema: capdist.adapter/v1
+profile: plain-skill
+root: ..
+cards_dirs: [references]
+skill_entry: SKILL.md
+sidecar_dir: .capdist/cards
+eval: .capdist/evals.yaml
+private_ledger: ../source-ledger.yaml
+outputs:
+  registry: .capdist/registry.json
+policy:
+  max_injectable_bytes: 20480
+  skill_description_max_chars: 500
+  allow_case_private: true

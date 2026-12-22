@@ -1,0 +1,13 @@
+schema: capdist.source/v1
+id: src-example
+kind: session            # session | writeup | experiment | document | issue | postmortem
+visibility: private      # private | internal | public
+path: /absolute/or/relative/path
+sha256: ""
+captured_at: 2026-12-22
+summary: |
+  Private provenance record. Do not copy this file or its private details into
+  public cards; card source_refs point at source ids only.
+claims:
+  - statement: "TODO"
+    status: observed     # observed | inferred | verified

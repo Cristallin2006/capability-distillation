@@ -1,0 +1,41 @@
+schema: capdist.card/v1
+id: example-object-array-negative-index
+type: method
+title: 对象数组越界、有符号计数与负索引栈写
+domain: [pwn, parser]
+delivery: [injectable]
+maturity: L3
+evidence_level: E2
+scope: [verified-local]
+signals:
+  - "固定字段指针数组无界写，覆盖相邻内嵌结构或计数"
+  - "有符号 row_count 检查允许负值，行指针被定位到无 canary 的回调帧"
+  - "字段按整数/原始指针/布尔类型分支写入，原始过滤与 lexer 规范化不同"
+anti_signals:
+  - "数组访问有严格上界检查，计数始终无符号且已校验"
+  - "仅有一次越界崩溃，未证明计数/指针可控"
+aliases:
+  - "object array overflow embedded struct signed count negative index type directed write"
+  - "对象数组 越界 内嵌结构 有符号计数 负索引 类型驱动写 回调帧 原始过滤 引号空白 固定 PLT"
+preconditions:
+  - "能通过 GDB 复原对象、数组、嵌入结构和回调帧的相对偏移"
+  - "能构造通过原始过滤且解析后类型/值可控的输入"
+verification:
+  - "直接控制返回地址得到可识别 EIP 标记；类型负对照不再执行命令"
+  - "ASLR 开启与清空环境变量下多次运行成功，命令输出先于预期崩溃"
+failure_boundaries:
+  - "首次越界崩溃可能是消费者读到 NULL，不等于可控写；零长度/负长度分支可能导致异常"
+  - "回调帧偏移绑定二进制与专用运行时库；host-only 成功不证明远端/目标 libc 接受"
+counterexamples:
+  - "仅把负计数理解为 print 循环越界，而未检查实际消费计数的 addRow/索引公式"
+  - "把本地容器 root 的 uid=0 当成提权或把 host-only 链宣称为远端 flag"
+related: []
+source_refs:
+  - src-example-object-array
+status: active
+last_reviewed: 2026-12-22
+recheck_when:
+  - "目标二进制或专用解析器运行时版本变化时"
+file: skills/pwn-exploit/references/example-object-array-negative-index.md
+skill: pwn-exploit
+reference: references/example-object-array-negative-index.md

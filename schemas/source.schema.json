@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft-07/schema#",
+  "$id": "https://example.invalid/capdist/source.schema.json",
+  "title": "capdist.source/v1",
+  "type": "object",
+  "required": ["id", "kind", "visibility"],
+  "properties": {
+    "schema": {"const": "capdist.source/v1"},
+    "id": {"type": "string"},
+    "kind": {"enum": ["session", "writeup", "experiment", "document", "issue", "postmortem", "checklist"]},
+    "visibility": {"enum": ["private", "internal", "public"]},
+    "path": {"type": "string"},
+    "sha256": {"type": "string"},
+    "captured_at": {"type": "string"},
+    "summary": {"type": "string"},
+    "claims": {"type": "array", "items": {"type": "object"}}
+  },
+  "additionalProperties": true
+}

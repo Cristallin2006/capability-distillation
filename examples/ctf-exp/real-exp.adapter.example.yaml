@@ -1,0 +1,16 @@
+schema: capdist.adapter/v1
+profile: ctf-exp
+root: /path/to/DSH-CTF-Mode-Exp
+sidecar_dir: /path/to/private/ctf-exp-metadata
+eval: /path/to/private/ctf-exp-evals.yaml
+private_ledger: /path/to/private/source-ledger.yaml
+method_index: method-library/method-index.json
+catalog: plugins/analysis-memory/knowledge-catalog.json
+manifest: tools/install-manifest.json
+outputs:
+  registry: /path/to/private/ctf-exp-registry.json
+commands:
+  build: [python3, tools/build_method_library.py]
+policy:
+  max_injectable_bytes: 20480
+  allow_case_private: true

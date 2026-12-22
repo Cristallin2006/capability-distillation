@@ -1,0 +1,15 @@
+schema: capdist.adapter/v1
+profile: ctf-exp
+root: ..
+sidecar_dir: .capdist/cards
+method_index: method-library/method-index.json
+catalog: plugins/analysis-memory/knowledge-catalog.json
+manifest: tools/install-manifest.json
+eval: .capdist/evals.yaml
+outputs:
+  registry: .capdist/registry.json
+commands:
+  build: [python3, tools/build_method_library.py]
+policy:
+  max_injectable_bytes: 20480
+  allow_case_private: true

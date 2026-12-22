@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+*.egg-info/
+.capdist/registry.json
+.capdist/review*.md
+.capdist/build/

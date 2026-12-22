@@ -1,0 +1,14 @@
+schema: capdist.eval/v1
+top_k: 3
+thresholds:
+  positive_hit_rate: 1.0
+  max_negative_fp: 0
+queries:
+  - id: example-positive
+    kind: positive
+    query: "TODO describe a fresh situation in observable terms"
+    expect: [card-id]
+  - id: example-negative
+    kind: negative
+    query: "TODO unrelated or confusable query"
+    forbid: [card-id]

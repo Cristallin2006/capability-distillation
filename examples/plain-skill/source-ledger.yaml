@@ -1,0 +1,11 @@
+sources:
+  - id: src-example-retry
+    kind: document
+    visibility: internal
+    summary: Authored generic example of a private source ledger entry; no real incident data.
+    captured_at: 2026-12-22
+  - id: src-example-rollout
+    kind: checklist
+    visibility: internal
+    summary: Authored generic rollout/rollback evidence checklist example.
+    captured_at: 2026-12-22

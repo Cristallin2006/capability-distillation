@@ -1,0 +1,6 @@
+sources:
+  - id: src-example-object-array
+    kind: experiment
+    visibility: private
+    summary: Authored generic example for an object-array/negative-index card; no real challenge data.
+    captured_at: 2026-12-22
