@@ -12,6 +12,9 @@ from ..search import load_eval_file, run_eval
 from . import base
 
 
+CATALOG_EXTRA_FIELDS = ("evidence_level", "scope", "verification", "last_reviewed", "review_after", "status")
+
+
 class CtfExpAdapter:
     profile = "ctf-exp"
 
@@ -179,6 +182,10 @@ class CtfExpAdapter:
             "counterexamples": list(meta.get("counterexamples") or []),
             "tags": tags[:32],
         }
+        for key in CATALOG_EXTRA_FIELDS:
+            value = meta.get(key)
+            if value not in (None, [], ""):
+                entry[key] = list(value) if isinstance(value, list) else value
         return {k: v for k, v in entry.items() if v not in (None, [], "")}
 
     @staticmethod
@@ -248,7 +255,7 @@ class CtfExpAdapter:
                 plan["catalog_add"].append(entry)
                 warnings.append(f"card {target_id} missing from catalog; run build --apply")
             elif existing is not None:
-                changed = any(existing.get(k) != entry.get(k) for k in ("title", "signals", "aliases", "preconditions", "failure_boundaries", "counterexamples", "tags") if k in entry)
+                changed = any(existing.get(k) != entry.get(k) for k in ("title", "signals", "aliases", "preconditions", "failure_boundaries", "counterexamples", "tags", *CATALOG_EXTRA_FIELDS) if k in entry)
                 if changed:
                     plan["catalog_update"].append(entry)
                     warnings.append(f"card {target_id} catalog metadata differs; build --apply will update fields")
@@ -371,7 +378,7 @@ class CtfExpAdapter:
             if entry.get("id") in by_id:
                 existing = catalog_cards[by_id[entry["id"]]]
                 merged = dict(existing)
-                for key in ("title", "signals", "aliases", "preconditions", "failure_boundaries", "counterexamples", "tags"):
+                for key in ("title", "signals", "aliases", "preconditions", "failure_boundaries", "counterexamples", "tags", *CATALOG_EXTRA_FIELDS):
                     if key in entry:
                         merged[key] = entry[key]
                 catalog_cards[by_id[entry["id"]]] = merged

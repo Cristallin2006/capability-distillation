@@ -30,7 +30,17 @@
       "tags": [
         "object array overflow embedded struct signed count negative index type directed write",
         "对象数组 越界 内嵌结构 有符号计数 负索引 类型驱动写 回调帧 原始过滤 引号空白 固定 PLT"
-      ]
+      ],
+      "evidence_level": "E2",
+      "scope": [
+        "verified-local"
+      ],
+      "verification": [
+        "直接控制返回地址得到可识别 EIP 标记；类型负对照不再执行命令",
+        "ASLR 开启与清空环境变量下多次运行成功，命令输出先于预期崩溃"
+      ],
+      "last_reviewed": "2026-12-22",
+      "status": "active"
     }
   ]
 }

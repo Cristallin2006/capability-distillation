@@ -101,7 +101,8 @@ class RealExpIntegrationTests(unittest.TestCase):
             self.assertEqual(report["counts"]["legacy"], report["counts"]["cards"] - 1)
             plan = report["target_plan"]
             self.assertEqual(plan["catalog_add"], [])
-            self.assertEqual(plan["catalog_update"], [])
+            self.assertEqual([x["id"] for x in plan["catalog_update"]], [entry["id"]])
+            self.assertEqual(plan["catalog_update"][0].get("evidence_level"), "E2")
             self.assertEqual(plan["manifest_add"], [])
             self.assertEqual(plan["index_missing"], [])
             self.assertTrue(report["eval"]["summary"]["passed"])
